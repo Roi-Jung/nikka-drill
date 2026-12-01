@@ -2,252 +2,459 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FBFCFD">
-<title>-(으)니까 드릴</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>-(으)니까 문장 만들기</title>
+<meta name="theme-color" content="#1C2640">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-  :root{
-    --board:#FBFCFD;      /* 화이트보드 */
-    --tray:#E9EDF2;       /* 보드 아래 트레이 */
-    --ink:#1C2640;        /* 보드마커 남색 */
-    --ink-soft:#5B6478;
-    --marker-red:#D3263F; /* 판서에서 어미를 칠하는 빨간 마커 */
-    --marker-green:#17804A;
-    --line:#D5DBE3;
-    --card:#FFFFFF;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{
-    background:var(--board);
-    color:var(--ink);
-    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
-    -webkit-font-smoothing:antialiased;
-    touch-action:manipulation;
-  }
-  .app{
-    min-height:100%;
-    max-width:460px;margin:0 auto;
-    padding:max(18px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;
-  }
-  /* 진행 표시: 실제 순서가 있는 10문항이라 칸으로 보여 줌 */
-  .track{display:flex;gap:4px;margin:4px 0 22px}
-  .track i{flex:1;height:6px;border-radius:3px;background:var(--tray)}
-  .track i.done-ok{background:var(--marker-green)}
-  .track i.done-no{background:var(--marker-red)}
-  .track i.now{background:var(--ink)}
-  .track .gap{flex:0 0 10px;background:none}
+:root{
+  --ink:#1C2640; --red:#D3263F; --yel:#F2B33D; --jade:#2E8B7A; --pink:#EFA7B5;
+  --pale:#E8EBF3; --muted:#5B6478; --white:#fff;
+  --yel-t:#FDF0D2; --jade-t:#E1F0EC; --pink-t:#F8E2E8; --pale-t:#F1F3F7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  color:var(--ink); background:var(--pale-t); min-height:100dvh;
+  font-size:18px; line-height:1.5; word-break:keep-all;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--white);display:flex;flex-direction:column}
 
-  .stage-name{font-size:15px;font-weight:600;color:var(--ink-soft);margin:0 0 10px}
+/* progress strip: same idea as the slide deck */
+.strip{display:flex;gap:4px;align-items:flex-end;height:40px;padding:0;position:sticky;top:0;background:var(--white);z-index:5}
+.seg{flex:1;height:8px;background:var(--c-t);transition:height .25s}
+.seg.done{background:var(--c)}
+.seg.now{height:40px;background:var(--c);color:var(--fg);font-weight:700;font-size:15px;display:flex;align-items:center;padding:0 12px}
+.seg span{display:none}.seg.now span{display:inline}
 
-  /* 단어 카드: 교실 단어 카드처럼 위쪽에 펀치 구멍 두 개 */
-  .card{
-    position:relative;background:var(--card);
-    border:2px solid var(--ink);border-radius:14px;
-    padding:38px 18px 30px;text-align:center;
-    box-shadow:0 5px 0 var(--ink);
-    margin-bottom:22px;
-  }
-  .card::before,.card::after{
-    content:"";position:absolute;top:12px;width:9px;height:9px;border-radius:50%;
-    border:2px solid var(--line);background:var(--board);
-  }
-  .card::before{left:16px}.card::after{right:16px}
-  .word{font-size:clamp(40px,13vw,58px);font-weight:800;letter-spacing:-0.02em;line-height:1.15;word-break:keep-all}
-  .word .stem{color:var(--ink)}
-  .word .end{color:var(--ink-soft);font-weight:600}
-  .word .end.hit{color:var(--marker-red);font-weight:800}
-  .sentence{font-size:clamp(24px,7vw,30px);font-weight:700;line-height:1.6;text-align:left;word-break:keep-all}
-  .blank{
-    display:inline-block;min-width:4.6em;padding:0 .35em;margin:0 .1em;
-    border-bottom:3px solid var(--ink);text-align:center;color:var(--ink-soft);font-weight:600
-  }
-  .blank.filled{border-bottom-color:transparent;background:#FCEBEE;border-radius:6px;color:var(--ink)}
-  .blank .end{color:var(--marker-red)}
-  .hint{display:block;font-size:16px;font-weight:600;color:var(--ink-soft);margin-top:12px;text-align:left}
+main{flex:1;padding:20px 20px 28px;display:flex;flex-direction:column}
+.count{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ask{font-size:22px;font-weight:700;margin:6px 0 2px}
+.en{font-size:14px;color:var(--muted);font-weight:400}
 
-  .rule{
-    display:none;align-self:center;margin:-6px 0 18px;
-    font-size:17px;font-weight:700;padding:8px 14px;border-radius:999px;
-    background:var(--tray);color:var(--ink)
-  }
-  .rule.show{display:inline-block}
-  .rule b{color:var(--marker-red)}
+/* buttons */
+.big{display:block;width:100%;padding:18px;font-size:20px;font-weight:700;background:var(--ink);color:var(--white);margin-top:auto}
+.big:active{transform:translateY(1px)}
+.ghost{display:block;width:100%;padding:14px;font-size:17px;font-weight:600;background:var(--pale-t);margin-top:10px}
 
-  .opts{display:grid;gap:10px;margin-top:auto}
-  .ask{margin:0 0 2px;font-size:16px;font-weight:600;color:var(--ink-soft)}
-  .opt{
-    appearance:none;width:100%;min-height:60px;
-    font:inherit;font-size:22px;font-weight:700;color:var(--ink);
-    background:var(--card);border:2px solid var(--line);border-radius:12px;
-    padding:10px 14px;cursor:pointer;transition:border-color .12s, background .12s;
-  }
-  .opt:active{background:var(--tray)}
-  .opt:focus-visible,.btn:focus-visible{outline:3px solid #6C8EEB;outline-offset:2px}
-  .opt.right{border-color:var(--marker-green);background:#E7F5EC;color:var(--marker-green)}
-  .opt.wrong{border-color:var(--marker-red);background:#FCEBEE;color:var(--marker-red);text-decoration:line-through}
-  .opt.dim{opacity:.4}
-  .opt .mark{margin-left:8px}
+/* intro */
+.cover{position:relative;height:250px;margin:-20px -20px 22px;overflow:hidden}
+.cover i{position:absolute;display:block}
+.cover h1{position:absolute;left:20px;bottom:22px;font-size:64px;line-height:1;letter-spacing:-2px;font-weight:800;color:var(--ink);background:var(--white);padding:10px 14px 12px}
+.cover h1 b{color:var(--red)}
+.lead{font-size:21px;font-weight:700;margin-bottom:16px}
+.steps{list-style:none;margin-bottom:24px}
+.steps li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--pale)}
+.steps .n{width:36px;height:36px;flex:none;display:grid;place-items:center;font-weight:800;color:var(--ink)}
+.steps small{display:block;font-size:14px;color:var(--muted)}
 
-  .btn{
-    appearance:none;width:100%;min-height:58px;margin-top:12px;
-    font:inherit;font-size:20px;font-weight:800;cursor:pointer;
-    color:#fff;background:var(--ink);border:0;border-radius:12px;
-  }
-  .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
-  .hidden{display:none!important}
+/* stage 1: right or wrong */
+.verb{margin-top:22px;font-size:20px;color:var(--muted)}
+.form{display:inline-block;margin:6px 0 26px;font-size:46px;font-weight:800;letter-spacing:-1px;background:var(--yel-t);border-left:10px solid var(--yel);padding:8px 18px 10px}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ox button{height:120px;font-size:64px;font-weight:700;line-height:1;color:var(--white)}
+.ox .o{background:var(--jade)}.ox .x{background:var(--red)}
+.ox button[disabled]{opacity:.35}
+.ox button.picked{opacity:1;outline:4px solid var(--ink);outline-offset:-4px}
 
-  /* 시작 화면 */
-  .intro h1{font-size:clamp(52px,17vw,76px);font-weight:800;letter-spacing:-0.03em;margin:28px 0 6px;line-height:1}
-  .intro h1 .end{color:var(--marker-red)}
-  .intro .book{font-size:16px;color:var(--ink-soft);font-weight:600;margin:0 0 30px}
-  .example{
-    border-left:4px solid var(--marker-red);padding:6px 0 6px 14px;margin:0 0 12px;
-    font-size:26px;font-weight:700
-  }
-  .example .arrow{color:var(--ink-soft);font-weight:500;margin:0 .3em}
-  .example .end{color:var(--marker-red)}
+.fb{margin-top:16px;padding:14px 16px;font-size:19px;min-height:84px}
+.fb.good{background:var(--jade-t)} .fb.bad{background:var(--pink-t)}
+.fb strong{display:block;font-size:20px}
+.fb .rule{display:block;margin-top:4px;font-weight:600}
+.fb .rule2{display:block;font-size:17px;color:var(--muted)}
+.fb .rule2 em{font-style:normal;color:var(--red);font-weight:800;white-space:nowrap}
 
-  /* 결과 */
-  .score{font-size:clamp(56px,18vw,84px);font-weight:800;letter-spacing:-0.03em;margin:26px 0 4px;line-height:1}
-  .score small{font-size:.38em;font-weight:700;color:var(--ink-soft);margin-left:.15em}
-  .score-sub{font-size:18px;font-weight:600;color:var(--ink-soft);margin:0 0 22px}
-  .review{list-style:none;padding:0;margin:0 0 8px;border-top:2px solid var(--tray)}
-  .review li{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:2px solid var(--tray);font-size:20px;font-weight:700}
-  .review .base{color:var(--ink-soft);font-weight:600}
-  .review .end{color:var(--marker-red)}
+/* stage 2-3: sentence rail */
+.situ{display:flex;gap:14px;align-items:center;background:var(--pale-t);padding:12px;margin:10px 0 16px}
+.situ svg{width:84px;height:84px;flex:none}
+.situ p{font-size:18px;font-weight:600;line-height:1.45}
+.rail{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.slot{min-height:56px;display:flex;align-items:center;padding:8px 12px;font-size:19px;font-weight:700;border:2px dashed var(--c);color:var(--muted);flex:1 1 auto}
+.slot.r{--c:var(--ink)} .slot.n{--c:var(--red);flex:0 0 auto} .slot.s{--c:var(--jade);flex-basis:100%}
+.slot.fill{border-style:solid;background:var(--c);color:var(--white)}
+.slot.now{border-width:3px;color:var(--ink);background:var(--white)}
+.slot .lbl{font-size:14px;font-weight:600}
+.hint{font-size:17px;font-weight:700;margin:14px 0 10px}
+.chips{display:grid;gap:8px}
+.chip{text-align:left;padding:15px 16px;font-size:20px;font-weight:600;background:var(--white);border:2px solid var(--pale)}
+.chip:active{background:var(--pale-t)}
+.chip.no{text-decoration:line-through;color:#9aa1b2;border-color:var(--pale);background:var(--pale-t)}
+.chip.write{border-style:dashed;color:var(--muted)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.oops{font-size:17px;background:var(--pink-t);padding:10px 14px;margin-top:10px;font-weight:600}
+.oops em{font-style:normal;color:var(--red);font-weight:800}
 
-  @keyframes pop{0%{transform:translateY(4px);opacity:.3}100%{transform:none;opacity:1}}
-  .pop{animation:pop .22s ease-out}
-  @media (prefers-reduced-motion:reduce){.pop{animation:none}.opt{transition:none}}
+.done-sent{font-size:26px;font-weight:800;line-height:1.4;margin:6px 0 4px;letter-spacing:-.5px}
+.done-sent .nk{color:var(--red)}
+.done-wrap{background:var(--jade-t);padding:16px;margin:12px 0 18px;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+
+/* own writing */
+.write-box{margin-top:12px}
+.write-box input{width:100%;font:inherit;font-size:20px;padding:14px;border:2px solid var(--jade);border-radius:0}
+.write-box .tip{font-size:15px;color:var(--muted);margin:6px 0 10px}
+
+/* stage 3: picture grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pic{display:flex;flex-direction:column;align-items:stretch;background:var(--pale-t);padding:0 0 10px;text-align:center;font-size:18px;font-weight:700}
+.pic svg{width:100%;height:auto;display:block;margin-bottom:8px}
+
+/* final card */
+.card{position:relative;background:var(--ink);color:var(--white);padding:22px 20px 24px;margin:14px 0 14px}
+.card::before{content:"";position:absolute;left:0;top:0;width:56px;height:10px;background:var(--pink)}
+.card::after{content:"";position:absolute;left:56px;top:0;width:28px;height:10px;background:var(--yel)}
+.card svg{width:88px;height:88px;background:var(--white);margin-bottom:12px}
+.card .done-sent{font-size:30px;color:var(--white)}
+.card .done-sent .nk{color:var(--pink)}
+.say{background:var(--pink-t);padding:14px 16px;font-size:19px;font-weight:600}
+.say b{display:block;font-size:21px}
+.score{display:flex;gap:8px;margin:14px 0 0}
+.score div{flex:1;padding:10px 12px;background:var(--pale-t);font-size:15px;color:var(--muted)}
+.score b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.inter .big-title{font-size:30px;font-weight:800;margin:18px 0 8px;letter-spacing:-.5px}
+.inter p{font-size:19px;margin-bottom:16px}
+.demo{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px}
+.demo span{padding:10px 12px;font-weight:700;color:var(--white);font-size:18px}
+
+@media (max-width:350px){
+  body{font-size:17px}
+  .form{font-size:38px}
+  .cover h1{font-size:52px}
+  .chip{font-size:18px}
+}
+@media (max-height:640px){.cover{height:170px}.cover h1{font-size:46px;bottom:14px}.steps li{padding:8px 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main class="app" id="app" aria-live="polite"></main>
+<div class="app">
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <main id="view" aria-live="polite"></main>
+</div>
 
 <script>
-/* 문항: 세종한국어 1B 1~12과 어휘만 사용 */
-const WORDS = [
-  {base:['비싸','다'], ans:['비싸','니까'], opts:['비싸니까','비싸으니까','비쌌니까'], rule:'받침 X → <b>니까</b>'},
-  {base:['있','다'],   ans:['있','으니까'], opts:['있으니까','있니까','이으니까'],   rule:'받침 O → <b>으니까</b>'},
-  {base:['맵','다'],   ans:['매우','니까'], opts:['매우니까','맵으니까','매워니까'], rule:'ㅂ → 우 + <b>니까</b>'},
-  {base:['만들','다'], ans:['만드','니까'], opts:['만드니까','만들으니까','만들니까'], rule:'ㄹ 없어요 + <b>니까</b>'},
-  {base:['선물','이다'], ans:['선물','이니까'], opts:['선물이니까','선물니까','선물으니까'], rule:'N 받침 O → <b>이니까</b>'},
-  {base:['오래되었','다'], ans:['오래되었','으니까'], opts:['오래되었으니까','오래되었니까','오래되니까'], rule:'었 + <b>으니까</b>'},
+/* ---------- content ---------- */
+// Stage 1: right or wrong (words not used on the slide 8 cards)
+const S1 = [
+  {v:'비싸다', f:'비싸니까', ok:true,  ans:'비싸니까', rule:'받침 없어요 → <em>-니까</em>'},
+  {v:'맵다',   f:'맵으니까', ok:false, ans:'매우니까', rule:'ㅂ은 우 → 매<em>우니까</em>'},
+  {v:'만들다', f:'만드니까', ok:true,  ans:'만드니까', rule:'ㄹ 없어요 → 만<em>드니까</em>'},
+  {v:'선물이다', f:'선물니까', ok:false, ans:'선물이니까', rule:'선물 + <em>이니까</em>'},
+  {v:'춥다',   f:'추우니까', ok:true,  ans:'추우니까', rule:'ㅂ은 우 → 추<em>우니까</em>'},
+  {v:'먹다',   f:'먹니까',   ok:false, ans:'먹으니까', rule:'받침 있어요 → <em>-으니까</em>'},
 ];
-const SENTS = [
-  {pre:'날씨가', post:'따뜻한 옷을 입으세요.', hint:'춥다', ans:['추우','니까'], opts:['추우니까','춥으니까','추워서'], rule:'-(으)세요 앞 → <b>-(으)니까</b>'},
-  {pre:'배가', post:'같이 밥을 먹을까요?', hint:'고프다', ans:['고프','니까'], opts:['고프니까','고프으니까','고파니까'], rule:'받침 X → <b>니까</b>'},
-  {pre:'친구가 커피를', post:'커피를 선물할 거예요.', hint:'좋아하다', ans:['좋아하','니까'], opts:['좋아하니까','좋아해니까','좋아하으니까'], rule:'받침 X → <b>니까</b>'},
-  {pre:'집이', post:'버스를 타세요.', hint:'멀다', ans:['머','니까'], opts:['머니까','멀으니까','멀니까'], rule:'ㄹ 없어요 + <b>니까</b>'},
+
+// Stage 2: situation → reason / form / suggestion
+const AFTER = '뒤에 제안이 와요.<br><em>-아서/어서</em> ✕ &nbsp; <em>-(으)니까</em> ○';
+const S2 = [
+  { pic:'wallet', text:'친구가 다음 주에 졸업해요.<br>친구 지갑이 아주 오래되었어요.',
+    reasons:[{t:'지갑이 오래되었다', ok:true},{t:'날씨가 좋다', ok:false}],
+    forms:[{t:'오래되었니까',ok:false,why:'었 + <em>-으니까</em> → 오래되었으니까'},
+           {t:'오래되었으니까',ok:true},
+           {t:'오래되었어서',ok:false,why:AFTER}],
+    stem:'지갑이 오래되었', end:'으니까',
+    sugg:[{t:'지갑을 선물할까요?', ok:true},{t:'우산을 가져가세요.', ok:false}] },
+  { pic:'rain', text:'밖에 비가 와요.<br>친구가 지금 밖에 나가요.',
+    reasons:[{t:'배가 고프다', ok:false},{t:'비가 오다', ok:true}],
+    forms:[{t:'와서',ok:false,why:AFTER},
+           {t:'오으니까',ok:false,why:'받침 없어요 → <em>-니까</em> → 오니까'},
+           {t:'오니까',ok:true}],
+    stem:'비가 오', end:'니까',
+    sugg:[{t:'아이스크림을 먹을까요?', ok:false},{t:'우산을 가져가세요.', ok:true}] },
+  { pic:'stew', text:'김치찌개가 아주 매워요.<br>친구가 "아, 매워요!" 해요.',
+    reasons:[{t:'찌개가 맵다', ok:true},{t:'찌개가 싸다', ok:false}],
+    forms:[{t:'맵으니까',ok:false,why:'ㅂ은 우 → <em>매우니까</em>'},
+           {t:'매우니까',ok:true},
+           {t:'매워서',ok:false,why:AFTER}],
+    stem:'찌개가 매우', end:'니까',
+    sugg:[{t:'물을 드세요.', ok:true},{t:'더 드세요.', ok:false}] },
+  { pic:'far', text:'학교가 집에서 멀어요.<br>걸어서 한 시간 걸려요.',
+    reasons:[{t:'학교가 가깝다', ok:false},{t:'학교가 멀다', ok:true}],
+    forms:[{t:'멀으니까',ok:false,why:'ㄹ 없어요 → <em>머니까</em>'},
+           {t:'멀어서',ok:false,why:AFTER},
+           {t:'머니까',ok:true}],
+    stem:'학교가 머', end:'니까',
+    sugg:[{t:'걸어서 가세요.', ok:false},{t:'버스를 타세요.', ok:true}] },
 ];
-const ITEMS = [...WORDS.map(w=>({...w,type:'word'})), ...SENTS.map(s=>({...s,type:'sent'}))];
+const REASON_MISS = '이 상황의 이유가 아니에요. 그림과 문장을 다시 보세요.';
+const SUGG_MISS = '이유와 어울리지 않아요. 다시 고르세요.';
 
-const app = document.getElementById('app');
-let queue = [], pos = 0, results = {}, locked = false;
+// Stage 3: pick a picture, make your own sentence
+const S3 = [
+  { pic:'cold', name:'추운 날', base:'날씨가 춥다', stem:'날씨가 추우', end:'니까',
+    forms:[{t:'춥으니까',ok:false,why:'ㅂ은 우 → <em>추우니까</em>'},{t:'추우니까',ok:true},{t:'추워서',ok:false,why:AFTER}],
+    sugg:['따뜻한 옷을 입으세요.','따뜻한 차를 마실까요?','집에서 쉴까요?'] },
+  { pic:'cake', name:'생일', base:'오늘은 친구 생일이다', stem:'오늘은 친구 생일', end:'이니까',
+    forms:[{t:'생일니까',ok:false,why:'생일, 받침 있어요 → <em>생일이니까</em>'},{t:'생일으니까',ok:false,why:'명사 + <em>이니까</em> → 생일이니까'},{t:'생일이니까',ok:true}],
+    sugg:['케이크를 살까요?','같이 노래를 부를까요?','친구에게 선물을 주세요.'] },
+  { pic:'grad', name:'졸업식', base:'친구가 졸업하다', stem:'친구가 졸업하', end:'니까',
+    forms:[{t:'졸업하니까',ok:true},{t:'졸업하으니까',ok:false,why:'받침 없어요 → <em>-니까</em> → 졸업하니까'},{t:'졸업해서',ok:false,why:AFTER}],
+    sugg:['꽃을 선물할까요?','같이 사진을 찍을까요?','축하 카드를 쓰세요.'] },
+  { pic:'hungry', name:'배고파요', base:'배가 고프다', stem:'배가 고프', end:'니까',
+    forms:[{t:'고파서',ok:false,why:AFTER},{t:'고프니까',ok:true},{t:'고프으니까',ok:false,why:'받침 없어요 → <em>-니까</em> → 고프니까'}],
+    sugg:['같이 밥을 먹을까요?','빵을 드세요.','라면을 먹을까요?'] },
+];
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- pictures (flat shapes in the deck's colors) ---------- */
+const C = {ink:'#1C2640',red:'#D3263F',yel:'#F2B33D',jade:'#2E8B7A',pink:'#EFA7B5',pale:'#E8EBF3',w:'#fff'};
+const PIC = {
+  wallet:`<rect width="120" height="120" fill="${C.yel}"/>
+    <rect x="18" y="36" width="84" height="56" fill="${C.ink}"/>
+    <rect x="18" y="36" width="84" height="22" fill="#2c3a5e"/>
+    <rect x="70" y="52" width="32" height="22" fill="${C.red}"/><circle cx="80" cy="63" r="4" fill="${C.w}"/>
+    <path d="M28 70 l8 6 l-5 6 l9 6" stroke="${C.yel}" stroke-width="3" fill="none"/>
+    <path d="M46 84 h10 M60 84 h8" stroke="${C.pale}" stroke-width="3"/>`,
+  rain:`<rect width="120" height="120" fill="${C.pale}"/>
+    <circle cx="44" cy="38" r="16" fill="${C.ink}"/><circle cx="66" cy="32" r="20" fill="${C.ink}"/><circle cx="84" cy="42" r="13" fill="${C.ink}"/>
+    <rect x="30" y="40" width="68" height="16" fill="${C.ink}"/>
+    <g stroke="${C.jade}" stroke-width="4" stroke-linecap="round"><path d="M38 66 l-5 12"/><path d="M58 64 l-5 12"/><path d="M78 66 l-5 12"/><path d="M48 86 l-5 12"/><path d="M68 86 l-5 12"/><path d="M88 84 l-5 12"/></g>`,
+  stew:`<rect width="120" height="120" fill="${C.pink}"/>
+    <g stroke="${C.w}" stroke-width="4" fill="none" stroke-linecap="round"><path d="M44 20 q-6 8 0 16 q6 8 0 16"/><path d="M60 16 q-6 8 0 16 q6 8 0 16"/><path d="M76 20 q-6 8 0 16 q6 8 0 16"/></g>
+    <rect x="22" y="62" width="76" height="34" fill="${C.ink}"/><rect x="14" y="62" width="92" height="8" fill="${C.ink}"/>
+    <rect x="26" y="56" width="68" height="10" fill="${C.red}"/>
+    <rect x="8" y="66" width="10" height="6" fill="${C.ink}"/><rect x="102" y="66" width="10" height="6" fill="${C.ink}"/>`,
+  far:`<rect width="120" height="120" fill="${C.jade}"/>
+    <rect x="10" y="60" width="22" height="20" fill="${C.yel}"/><path d="M7 62 L21 48 L35 62Z" fill="${C.red}"/>
+    <path d="M22 88 H98" stroke="${C.w}" stroke-width="4" stroke-dasharray="7 6"/>
+    <rect x="80" y="44" width="32" height="36" fill="${C.w}"/><rect x="88" y="54" width="7" height="7" fill="${C.ink}"/><rect x="99" y="54" width="7" height="7" fill="${C.ink}"/><rect x="92" y="68" width="9" height="12" fill="${C.ink}"/>
+    <path d="M96 44 V28" stroke="${C.w}" stroke-width="3"/><rect x="96" y="28" width="12" height="8" fill="${C.red}"/>`,
+  cold:`<rect width="120" height="120" fill="${C.ink}"/>
+    <g stroke="${C.w}" stroke-width="3" stroke-linecap="round">
+      <path d="M30 22 v20 M20 32 h20 M23 25 l14 14 M37 25 l-14 14"/>
+      <path d="M88 18 v14 M81 25 h14"/><path d="M96 56 v12 M90 62 h12"/><path d="M18 70 v10 M13 75 h10"/></g>
+    <rect x="44" y="52" width="32" height="52" fill="${C.w}"/><rect x="38" y="62" width="44" height="10" fill="${C.red}"/><rect x="66" y="72" width="10" height="22" fill="${C.red}"/>
+    <circle cx="60" cy="44" r="14" fill="${C.w}"/><circle cx="55" cy="42" r="2" fill="${C.ink}"/><circle cx="65" cy="42" r="2" fill="${C.ink}"/>`,
+  cake:`<rect width="120" height="120" fill="${C.yel}"/>
+    <rect x="24" y="64" width="72" height="34" fill="${C.w}"/><rect x="24" y="76" width="72" height="8" fill="${C.pink}"/>
+    <rect x="16" y="98" width="88" height="6" fill="${C.ink}"/>
+    <g fill="${C.jade}"><rect x="40" y="44" width="6" height="20"/><rect x="57" y="40" width="6" height="24"/><rect x="74" y="44" width="6" height="20"/></g>
+    <g fill="${C.red}"><path d="M43 32 q5 6 0 10 q-5 -4 0 -10Z"/><path d="M60 28 q5 6 0 10 q-5 -4 0 -10Z"/><path d="M77 32 q5 6 0 10 q-5 -4 0 -10Z"/></g>`,
+  grad:`<rect width="120" height="120" fill="${C.pink}"/>
+    <path d="M60 22 L106 42 L60 62 L14 42Z" fill="${C.ink}"/><rect x="38" y="50" width="44" height="22" fill="${C.ink}"/>
+    <path d="M100 44 v22" stroke="${C.yel}" stroke-width="3"/><rect x="96" y="66" width="8" height="10" fill="${C.yel}"/>
+    <rect x="26" y="84" width="68" height="16" fill="${C.w}"/><rect x="54" y="80" width="12" height="24" fill="${C.red}"/>`,
+  hungry:`<rect width="120" height="120" fill="${C.jade}"/>
+    <path d="M18 60 H102 Q100 98 60 100 Q20 98 18 60Z" fill="${C.w}"/>
+    <rect x="18" y="58" width="84" height="6" fill="${C.ink}"/>
+    <g fill="${C.pale}"><circle cx="42" cy="52" r="10"/><circle cx="58" cy="48" r="12"/><circle cx="76" cy="52" r="10"/></g>
+    <path d="M78 14 L96 50 M88 12 L104 46" stroke="${C.yel}" stroke-width="4" stroke-linecap="round"/>`,
+};
+const svg = (k, label) => `<svg viewBox="0 0 120 120" role="img" aria-label="${label||''}">${PIC[k]}</svg>`;
+
+/* ---------- state ---------- */
+const STAGES = [
+  {name:'복습', c:'#F2B33D', t:'#FBE6BA', fg:'#1C2640'},
+  {name:'문장 잇기', c:'#2E8B7A', t:'#CDE5DF', fg:'#fff'},
+  {name:'내 문장', c:'#EFA7B5', t:'#F8DDE3', fg:'#1C2640'},
+];
+let st = {stage:-1, i:0, s1:0, s2:0, miss:false, step:0, pick:null, mine:null};
+const view = document.getElementById('view');
+const $ = s => view.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
-const full = it => it.ans.join('');
 
+function strip(){
+  document.getElementById('strip').innerHTML = STAGES.map((s,k)=>{
+    const cls = k===st.stage ? 'now' : (k<st.stage || st.stage===3 ? 'done' : '');
+    return `<div class="seg ${cls}" style="--c:${s.c};--c-t:${s.t};--fg:${s.fg}"><span>${k+1}. ${s.name}</span></div>`;
+  }).join('');
+}
+function show(html){ view.innerHTML = html; strip(); window.scrollTo(0,0); const f=view.querySelector('[autofocus]'); if(f) f.focus({preventScroll:true}); }
+
+/* ---------- intro ---------- */
 function intro(){
-  app.innerHTML = `
-    <section class="intro">
-      <h1>-(으)<span class="end">니까</span></h1>
-      <p class="book">세종한국어 1B 12과</p>
-      <p class="example">좋다<span class="arrow">→</span>좋<span class="end">으니까</span></p>
-      <p class="example">바쁘다<span class="arrow">→</span>바쁘<span class="end">니까</span></p>
-      <button class="btn" id="go" style="margin-top:34px">시작</button>
-    </section>`;
-  document.getElementById('go').onclick = () => start(ITEMS.map((_,i)=>i));
-}
-
-function start(indexes){
-  queue = indexes; pos = 0; results = {}; show();
-}
-
-function trackHtml(){
-  // 전체 진행: 단어 묶음과 문장 묶음 사이를 띄움
-  return '<div class="track" aria-hidden="true">' + queue.map((idx,i)=>{
-    const gap = (i>0 && ITEMS[queue[i-1]].type!==ITEMS[idx].type) ? '<i class="gap"></i>' : '';
-    let cls = '';
-    if (i < pos) cls = results[idx] ? 'done-ok' : 'done-no';
-    else if (i === pos) cls = 'now';
-    return gap + `<i class="${cls}"></i>`;
-  }).join('') + '</div>';
-}
-
-function show(){
-  if (pos >= queue.length) return finish();
-  locked = false;
-  const it = ITEMS[queue[pos]];
-  const sameType = queue.filter(i=>ITEMS[i].type===it.type);
-  const nInType = sameType.indexOf(queue[pos]) + 1;
-  const stage = it.type==='word' ? `단어 ${nInType} / ${sameType.length}` : `문장 ${nInType} / ${sameType.length}`;
-  const cardInner = it.type==='word'
-    ? `<div class="word" id="word"><span class="stem">${esc(it.base[0])}</span><span class="end">${esc(it.base[1])}</span></div>`
-    : `<div class="sentence">${esc(it.pre)} <span class="blank" id="blank">?</span> ${esc(it.post)}<span class="hint">(${esc(it.hint)})</span></div>`;
-  app.innerHTML = `
-    ${trackHtml()}
-    <p class="stage-name">${stage}</p>
-    <div class="card pop">${cardInner}</div>
-    <span class="rule" id="rule">${it.rule}</span>
-    <div class="opts" id="opts">
-      <p class="ask">맞는 말을 고르세요.</p>
-      ${shuffle(it.opts).map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}
+  st = {stage:-1, i:0, s1:0, s2:0, miss:false, step:0, pick:null, mine:null};
+  show(`
+    <div class="cover">
+      <i aria-hidden="true" style="left:0;top:0;width:45%;height:62%;background:var(--yel)"></i>
+      <i aria-hidden="true" style="left:45%;top:0;width:30%;height:38%;background:var(--red)"></i>
+      <i aria-hidden="true" style="left:75%;top:0;width:25%;height:62%;background:var(--jade)"></i>
+      <i aria-hidden="true" style="left:45%;top:38%;width:30%;height:24%;background:var(--pink)"></i>
+      <i aria-hidden="true" style="left:0;top:62%;width:100%;height:38%;background:var(--ink)"></i>
+      <h1 aria-label="-(으)니까 문장 만들기">-(으)<b>니까</b></h1>
     </div>
-    <button class="btn hidden" id="next">다음</button>`;
-  document.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b, it));
-  document.getElementById('next').onclick = () => { pos++; show(); };
+    <p class="lead">이유를 말하고, 제안해요.<br><span class="en">Give a reason, then make a suggestion.</span></p>
+    <ol class="steps">
+      <li><span class="n" style="background:var(--yel)">1</span><div>복습: 맞아요? 틀려요?<small>6문제</small></div></li>
+      <li><span class="n" style="background:var(--jade);color:#fff">2</span><div>문장 잇기<small>상황 4개</small></div></li>
+      <li><span class="n" style="background:var(--pink)">3</span><div>내 문장 만들기<small>그림 1개 고르기</small></div></li>
+    </ol>
+    <button class="big" id="go" autofocus>시작</button>`);
+  $('#go').onclick = () => { st.stage=0; st.i=0; s1(); };
 }
 
-function answer(btn, it){
-  if (locked) return; locked = true;
-  const ok = btn.dataset.v === full(it);
-  results[queue[pos]] = ok;
-  document.querySelectorAll('.opt').forEach(b=>{
-    if (b.dataset.v === full(it)) { b.classList.add('right'); b.insertAdjacentHTML('beforeend','<span class="mark">✓</span>'); }
-    else if (b === btn) b.classList.add('wrong');
-    else b.classList.add('dim');
-    b.disabled = true;
-  });
-  // 카드에 정답 형태를 보여 주고 어미를 빨간색으로
-  if (it.type==='word'){
-    const w = document.getElementById('word');
-    w.innerHTML = `<span class="stem">${esc(it.ans[0])}</span><span class="end hit">${esc(it.ans[1])}</span>`;
-    w.classList.add('pop');
-  } else {
-    const b = document.getElementById('blank');
-    b.classList.add('filled','pop');
-    b.innerHTML = `${esc(it.ans[0])}<span class="end">${esc(it.ans[1])}</span>`;
+/* ---------- stage 1 ---------- */
+function s1(){
+  const q = S1[st.i];
+  show(`
+    <div class="count">${st.i+1} / ${S1.length}</div>
+    <p class="ask">맞아요? 틀려요? <span class="en">Right or wrong?</span></p>
+    <p class="verb">${q.v} →</p>
+    <div><span class="form">${q.f}</span></div>
+    <div class="ox">
+      <button class="o" data-a="1" aria-label="맞아요">○</button>
+      <button class="x" data-a="0" aria-label="틀려요">✕</button>
+    </div>
+    <div id="fb"></div>`);
+  view.querySelectorAll('.ox button').forEach(b => b.onclick = () => judge(b));
+}
+function judge(b){
+  const q = S1[st.i], said = b.dataset.a === '1', right = said === q.ok;
+  if (right) st.s1++;
+  view.querySelectorAll('.ox button').forEach(x => { x.disabled = true; });
+  b.classList.add('picked');
+  const head = right ? '정답!' : (q.ok ? '아니에요. 맞는 말이에요.' : '아니에요. 틀린 말이에요.');
+  const fb = $('#fb');
+  fb.className = 'fb ' + (right ? 'good' : 'bad');
+  fb.innerHTML = `<strong>${head}</strong><span class="rule">${q.v} → ${q.ans}</span><span class="rule2">${q.rule}</span>`;
+  const last = st.i === S1.length - 1;
+  view.insertAdjacentHTML('beforeend', `<button class="big" id="next" style="margin-top:16px">${last ? '2단계로' : '다음'}</button>`);
+  $('#next').focus();
+  $('#next').onclick = () => { if (last) { st.stage=1; st.i=0; inter2(); } else { st.i++; s1(); } };
+}
+
+/* ---------- stage 2 ---------- */
+function inter2(){
+  show(`<div class="inter">
+    <p class="big-title">문장을 이어요</p>
+    <p>상황을 읽고 블록 3개를 고르세요.<br><span class="en">Read the situation. Pick 3 blocks.</span></p>
+    <div class="demo"><span style="background:var(--ink)">이유</span><span style="background:var(--red)">-(으)니까</span><span style="background:var(--jade)">제안</span></div>
+    </div>
+    <button class="big" id="go" autofocus>시작</button>`);
+  $('#go').onclick = () => { st.step=0; st.miss=false; s2(); };
+}
+const STEP_HINT = ['① 이유를 고르세요.', '② 맞는 말을 고르세요.', '③ 무엇을 할까요? 고르세요.'];
+
+function rail(q, step, reasonText, mine){
+  // reasonText: dictionary form shown after step 0; step>=2: stem + ending
+  const r = step===0 ? `<span class="lbl">이유</span>` : (step===1 ? esc(reasonText) : esc(q.stem));
+  const n = step<2 ? `<span class="lbl">-(으)니까</span>` : esc(q.end);
+  const s = step<3 ? `<span class="lbl">제안</span>` : esc(mine);
+  const cls = k => (step>k ? 'fill' : (step===k ? 'now' : ''));
+  // in step 1 the reason slot is filled, the ending slot is active
+  return `<div class="rail">
+    <div class="slot r ${step>=1?'fill':'now'}">${r}</div>
+    <div class="slot n ${cls(1)}">${n}</div>
+    <div class="slot s ${cls(2)}">${s}</div></div>`;
+}
+function sentence(stem, end, tail){
+  return `${esc(stem)}<span class="nk">${esc(end)}</span> ${esc(tail)}`;
+}
+
+function s2(){
+  const q = S2[st.i], step = st.step;
+  const reasonText = q.reasons.find(r=>r.ok).t;
+  let opts;
+  if (step===0) opts = q.reasons;
+  else if (step===1) opts = q.forms;
+  else opts = q.sugg;
+  const doneTail = q.sugg.find(s=>s.ok).t;
+  show(`
+    <div class="count">${st.i+1} / ${S2.length}</div>
+    <div class="situ">${svg(q.pic)}<p>${q.text}</p></div>
+    ${step<3 ? rail(q, step, reasonText, '') : ''}
+    ${step<3 ? `<p class="hint">${STEP_HINT[step]}</p>
+      <div class="chips">${opts.map((o,k)=>`<button class="chip" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>
+      <div id="oops"></div>`
+    : `${rail(q, 3, reasonText, doneTail)}
+       <div class="done-wrap"><p class="hint" style="margin:0">완성! 읽어 보세요.</p><div class="done-sent">${sentence(q.stem,q.end,doneTail)}</div></div>
+       <button class="big" id="next" autofocus>${st.i===S2.length-1 ? '3단계로' : '다음'}</button>`}
+  `);
+  if (step===3){
+    $('#next').onclick = () => {
+      if (st.i===S2.length-1){ st.stage=2; pickScreen(); }
+      else { st.i++; st.step=0; st.miss=false; s2(); }
+    };
+    return;
   }
-  document.getElementById('rule').classList.add('show');
-  if (ok) setTimeout(()=>{ pos++; show(); }, 1300);
-  else document.getElementById('next').classList.remove('hidden');
+  view.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const o = opts[+b.dataset.k];
+    if (o.ok){
+      st.step++;
+      if (st.step===3 && !st.miss) st.s2++;
+      s2();
+    } else {
+      st.miss = true;
+      b.classList.add('no','shake'); b.disabled = true;
+      const why = step===0 ? REASON_MISS : (step===1 ? o.why : SUGG_MISS);
+      $('#oops').innerHTML = `<p class="oops">${why}</p>`;
+    }
+  });
 }
 
-function finish(){
-  const total = queue.length;
-  const wrong = queue.filter(i=>!results[i]);
-  const got = total - wrong.length;
-  app.innerHTML = `
-    ${trackHtml()}
-    <p class="score">${got}<small>/ ${total}</small></p>
-    <p class="score-sub">${wrong.length ? '틀린 문제를 다시 보세요.' : '다 맞았어요!'}</p>
-    ${wrong.length ? `<ul class="review">${wrong.map(i=>{
-        const it = ITEMS[i];
-        const base = it.type==='word' ? it.base.join('') : it.hint;
-        return `<li><span class="base">${esc(base)}</span><span>${esc(it.ans[0])}<span class="end">${esc(it.ans[1])}</span></span></li>`;
-      }).join('')}</ul>` : ''}
-    <div style="margin-top:auto">
-      ${wrong.length ? '<button class="btn" id="retry">틀린 문제 다시 하기</button>' : ''}
-      <button class="btn ${wrong.length?'ghost':''}" id="again">처음부터</button>
-    </div>`;
-  if (wrong.length) document.getElementById('retry').onclick = () => start(wrong);
-  document.getElementById('again').onclick = intro;
+/* ---------- stage 3 ---------- */
+function pickScreen(){
+  show(`
+    <p class="ask">그림을 하나 고르세요.<br><span class="en">Choose one picture.</span></p>
+    <div class="grid">${S3.map((p,k)=>`<button class="pic" data-k="${k}">${svg(p.pic, p.name)}${p.name}</button>`).join('')}</div>`);
+  view.querySelectorAll('.pic').forEach(b => b.onclick = () => { st.pick = +b.dataset.k; st.step = 1; s3(); });
+}
+function s3(){
+  const p = S3[st.pick], step = st.step;
+  const head = `<div class="situ">${svg(p.pic)}<p>${esc(p.name)}<br><span class="en">이유: ${esc(p.base)}</span></p></div>`;
+  if (step===1){
+    show(`${head}${rail(p,1,p.base,'')}
+      <p class="hint">② 맞는 말을 고르세요.</p>
+      <div class="chips">${p.forms.map((o,k)=>`<button class="chip" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>
+      <div id="oops"></div>
+      <button class="ghost" id="back">다른 그림 고르기</button>`);
+    view.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+      const o = p.forms[+b.dataset.k];
+      if (o.ok){ st.step=2; s3(); }
+      else { b.classList.add('no','shake'); b.disabled=true; $('#oops').innerHTML=`<p class="oops">${o.why}</p>`; }
+    });
+    $('#back').onclick = pickScreen;
+    return;
+  }
+  // step 2: choose or write the suggestion
+  show(`${head}${rail(p,2,p.base,'')}
+    <p class="hint">③ 무엇을 할까요? 고르거나 직접 쓰세요.</p>
+    <div class="chips">${p.sugg.map((t,k)=>`<button class="chip" data-k="${k}">${esc(t)}</button>`).join('')}
+      <button class="chip write" id="w">✏️ 직접 쓰기</button></div>
+    <div id="wbox"></div>`);
+  view.querySelectorAll('.chip[data-k]').forEach(b => b.onclick = () => finish(p.sugg[+b.dataset.k]));
+  $('#w').onclick = () => {
+    $('#wbox').innerHTML = `<div class="write-box">
+      <input id="inp" type="text" maxlength="40" placeholder="예) 같이 공원에 갈까요?" autocomplete="off" aria-label="제안 문장 쓰기">
+      <p class="tip">-(으)세요 / -(으)ㄹ까요? / -아요/어요로 끝내세요.</p>
+      <div id="oops"></div>
+      <button class="big" id="ok">완성</button></div>`;
+    const inp = $('#inp'); inp.focus();
+    const go = () => {
+      let t = inp.value.trim().replace(/\s+/g,' ');
+      const core = t.replace(/[.?!。]+$/,'');
+      if (core.length < 3 || !/요$/.test(core)){
+        $('#oops').innerHTML = `<p class="oops">문장 끝을 <em>-세요</em>, <em>-까요?</em>, <em>-요</em>로 써 보세요.</p>`;
+        inp.focus(); return;
+      }
+      if (!/[.?!]$/.test(t)) t += /까요$/.test(core) ? '?' : '.';
+      finish(t);
+    };
+    $('#ok').onclick = go;
+    inp.onkeydown = e => { if (e.key==='Enter' && !e.isComposing) go(); };
+  };
+}
+function finish(tail){
+  const p = S3[st.pick];
+  st.mine = tail; st.stage = 3;
+  show(`
+    <p class="ask">내 문장 <span class="en">My sentence</span></p>
+    <div class="card">${svg(p.pic, p.name)}<div class="done-sent">${sentence(p.stem,p.end,tail)}</div></div>
+    <div class="say"><b>짝에게 읽어 주세요.</b>짝은 "좋아요!" 하세요.<br><span class="en">Read it to your partner.</span></div>
+    <div class="score">
+      <div>1. 복습<b>${st.s1} / ${S1.length}</b></div>
+      <div>2. 문장 잇기<b>${st.s2} / ${S2.length}</b><span style="font-size:13px">한 번에 정답</span></div>
+    </div>
+    <button class="ghost" id="again" style="margin-top:16px">다른 그림으로 한 번 더</button>
+    <button class="ghost" id="restart">처음부터</button>`);
+  $('#again').onclick = () => { st.stage = 2; pickScreen(); };
+  $('#restart').onclick = intro;
 }
 
 intro();
