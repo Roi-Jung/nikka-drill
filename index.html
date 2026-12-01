@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBFCFD">
+<title>-(으)니까 드릴</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --board:#FBFCFD;      /* 화이트보드 */
+    --tray:#E9EDF2;       /* 보드 아래 트레이 */
+    --ink:#1C2640;        /* 보드마커 남색 */
+    --ink-soft:#5B6478;
+    --marker-red:#D3263F; /* 판서에서 어미를 칠하는 빨간 마커 */
+    --marker-green:#17804A;
+    --line:#D5DBE3;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--board);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    touch-action:manipulation;
+  }
+  .app{
+    min-height:100%;
+    max-width:460px;margin:0 auto;
+    padding:max(18px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;
+  }
+  /* 진행 표시: 실제 순서가 있는 10문항이라 칸으로 보여 줌 */
+  .track{display:flex;gap:4px;margin:4px 0 22px}
+  .track i{flex:1;height:6px;border-radius:3px;background:var(--tray)}
+  .track i.done-ok{background:var(--marker-green)}
+  .track i.done-no{background:var(--marker-red)}
+  .track i.now{background:var(--ink)}
+  .track .gap{flex:0 0 10px;background:none}
+
+  .stage-name{font-size:15px;font-weight:600;color:var(--ink-soft);margin:0 0 10px}
+
+  /* 단어 카드: 교실 단어 카드처럼 위쪽에 펀치 구멍 두 개 */
+  .card{
+    position:relative;background:var(--card);
+    border:2px solid var(--ink);border-radius:14px;
+    padding:38px 18px 30px;text-align:center;
+    box-shadow:0 5px 0 var(--ink);
+    margin-bottom:22px;
+  }
+  .card::before,.card::after{
+    content:"";position:absolute;top:12px;width:9px;height:9px;border-radius:50%;
+    border:2px solid var(--line);background:var(--board);
+  }
+  .card::before{left:16px}.card::after{right:16px}
+  .word{font-size:clamp(40px,13vw,58px);font-weight:800;letter-spacing:-0.02em;line-height:1.15;word-break:keep-all}
+  .word .stem{color:var(--ink)}
+  .word .end{color:var(--ink-soft);font-weight:600}
+  .word .end.hit{color:var(--marker-red);font-weight:800}
+  .sentence{font-size:clamp(24px,7vw,30px);font-weight:700;line-height:1.6;text-align:left;word-break:keep-all}
+  .blank{
+    display:inline-block;min-width:4.6em;padding:0 .35em;margin:0 .1em;
+    border-bottom:3px solid var(--ink);text-align:center;color:var(--ink-soft);font-weight:600
+  }
+  .blank.filled{border-bottom-color:transparent;background:#FCEBEE;border-radius:6px;color:var(--ink)}
+  .blank .end{color:var(--marker-red)}
+  .hint{display:block;font-size:16px;font-weight:600;color:var(--ink-soft);margin-top:12px;text-align:left}
+
+  .rule{
+    display:none;align-self:center;margin:-6px 0 18px;
+    font-size:17px;font-weight:700;padding:8px 14px;border-radius:999px;
+    background:var(--tray);color:var(--ink)
+  }
+  .rule.show{display:inline-block}
+  .rule b{color:var(--marker-red)}
+
+  .opts{display:grid;gap:10px;margin-top:auto}
+  .ask{margin:0 0 2px;font-size:16px;font-weight:600;color:var(--ink-soft)}
+  .opt{
+    appearance:none;width:100%;min-height:60px;
+    font:inherit;font-size:22px;font-weight:700;color:var(--ink);
+    background:var(--card);border:2px solid var(--line);border-radius:12px;
+    padding:10px 14px;cursor:pointer;transition:border-color .12s, background .12s;
+  }
+  .opt:active{background:var(--tray)}
+  .opt:focus-visible,.btn:focus-visible{outline:3px solid #6C8EEB;outline-offset:2px}
+  .opt.right{border-color:var(--marker-green);background:#E7F5EC;color:var(--marker-green)}
+  .opt.wrong{border-color:var(--marker-red);background:#FCEBEE;color:var(--marker-red);text-decoration:line-through}
+  .opt.dim{opacity:.4}
+  .opt .mark{margin-left:8px}
+
+  .btn{
+    appearance:none;width:100%;min-height:58px;margin-top:12px;
+    font:inherit;font-size:20px;font-weight:800;cursor:pointer;
+    color:#fff;background:var(--ink);border:0;border-radius:12px;
+  }
+  .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+  .hidden{display:none!important}
+
+  /* 시작 화면 */
+  .intro h1{font-size:clamp(52px,17vw,76px);font-weight:800;letter-spacing:-0.03em;margin:28px 0 6px;line-height:1}
+  .intro h1 .end{color:var(--marker-red)}
+  .intro .book{font-size:16px;color:var(--ink-soft);font-weight:600;margin:0 0 30px}
+  .example{
+    border-left:4px solid var(--marker-red);padding:6px 0 6px 14px;margin:0 0 12px;
+    font-size:26px;font-weight:700
+  }
+  .example .arrow{color:var(--ink-soft);font-weight:500;margin:0 .3em}
+  .example .end{color:var(--marker-red)}
+
+  /* 결과 */
+  .score{font-size:clamp(56px,18vw,84px);font-weight:800;letter-spacing:-0.03em;margin:26px 0 4px;line-height:1}
+  .score small{font-size:.38em;font-weight:700;color:var(--ink-soft);margin-left:.15em}
+  .score-sub{font-size:18px;font-weight:600;color:var(--ink-soft);margin:0 0 22px}
+  .review{list-style:none;padding:0;margin:0 0 8px;border-top:2px solid var(--tray)}
+  .review li{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:2px solid var(--tray);font-size:20px;font-weight:700}
+  .review .base{color:var(--ink-soft);font-weight:600}
+  .review .end{color:var(--marker-red)}
+
+  @keyframes pop{0%{transform:translateY(4px);opacity:.3}100%{transform:none;opacity:1}}
+  .pop{animation:pop .22s ease-out}
+  @media (prefers-reduced-motion:reduce){.pop{animation:none}.opt{transition:none}}
+</style>
+</head>
+<body>
+<main class="app" id="app" aria-live="polite"></main>
+
+<script>
+/* 문항: 세종한국어 1B 1~12과 어휘만 사용 */
+const WORDS = [
+  {base:['비싸','다'], ans:['비싸','니까'], opts:['비싸니까','비싸으니까','비쌌니까'], rule:'받침 X → <b>니까</b>'},
+  {base:['있','다'],   ans:['있','으니까'], opts:['있으니까','있니까','이으니까'],   rule:'받침 O → <b>으니까</b>'},
+  {base:['맵','다'],   ans:['매우','니까'], opts:['매우니까','맵으니까','매워니까'], rule:'ㅂ → 우 + <b>니까</b>'},
+  {base:['만들','다'], ans:['만드','니까'], opts:['만드니까','만들으니까','만들니까'], rule:'ㄹ 없어요 + <b>니까</b>'},
+  {base:['선물','이다'], ans:['선물','이니까'], opts:['선물이니까','선물니까','선물으니까'], rule:'N 받침 O → <b>이니까</b>'},
+  {base:['오래되었','다'], ans:['오래되었','으니까'], opts:['오래되었으니까','오래되었니까','오래되니까'], rule:'었 + <b>으니까</b>'},
+];
+const SENTS = [
+  {pre:'날씨가', post:'따뜻한 옷을 입으세요.', hint:'춥다', ans:['추우','니까'], opts:['추우니까','춥으니까','추워서'], rule:'-(으)세요 앞 → <b>-(으)니까</b>'},
+  {pre:'배가', post:'같이 밥을 먹을까요?', hint:'고프다', ans:['고프','니까'], opts:['고프니까','고프으니까','고파니까'], rule:'받침 X → <b>니까</b>'},
+  {pre:'친구가 커피를', post:'커피를 선물할 거예요.', hint:'좋아하다', ans:['좋아하','니까'], opts:['좋아하니까','좋아해니까','좋아하으니까'], rule:'받침 X → <b>니까</b>'},
+  {pre:'집이', post:'버스를 타세요.', hint:'멀다', ans:['머','니까'], opts:['머니까','멀으니까','멀니까'], rule:'ㄹ 없어요 + <b>니까</b>'},
+];
+const ITEMS = [...WORDS.map(w=>({...w,type:'word'})), ...SENTS.map(s=>({...s,type:'sent'}))];
+
+const app = document.getElementById('app');
+let queue = [], pos = 0, results = {}, locked = false;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const full = it => it.ans.join('');
+
+function intro(){
+  app.innerHTML = `
+    <section class="intro">
+      <h1>-(으)<span class="end">니까</span></h1>
+      <p class="book">세종한국어 1B 12과</p>
+      <p class="example">좋다<span class="arrow">→</span>좋<span class="end">으니까</span></p>
+      <p class="example">바쁘다<span class="arrow">→</span>바쁘<span class="end">니까</span></p>
+      <button class="btn" id="go" style="margin-top:34px">시작</button>
+    </section>`;
+  document.getElementById('go').onclick = () => start(ITEMS.map((_,i)=>i));
+}
+
+function start(indexes){
+  queue = indexes; pos = 0; results = {}; show();
+}
+
+function trackHtml(){
+  // 전체 진행: 단어 묶음과 문장 묶음 사이를 띄움
+  return '<div class="track" aria-hidden="true">' + queue.map((idx,i)=>{
+    const gap = (i>0 && ITEMS[queue[i-1]].type!==ITEMS[idx].type) ? '<i class="gap"></i>' : '';
+    let cls = '';
+    if (i < pos) cls = results[idx] ? 'done-ok' : 'done-no';
+    else if (i === pos) cls = 'now';
+    return gap + `<i class="${cls}"></i>`;
+  }).join('') + '</div>';
+}
+
+function show(){
+  if (pos >= queue.length) return finish();
+  locked = false;
+  const it = ITEMS[queue[pos]];
+  const sameType = queue.filter(i=>ITEMS[i].type===it.type);
+  const nInType = sameType.indexOf(queue[pos]) + 1;
+  const stage = it.type==='word' ? `단어 ${nInType} / ${sameType.length}` : `문장 ${nInType} / ${sameType.length}`;
+  const cardInner = it.type==='word'
+    ? `<div class="word" id="word"><span class="stem">${esc(it.base[0])}</span><span class="end">${esc(it.base[1])}</span></div>`
+    : `<div class="sentence">${esc(it.pre)} <span class="blank" id="blank">?</span> ${esc(it.post)}<span class="hint">(${esc(it.hint)})</span></div>`;
+  app.innerHTML = `
+    ${trackHtml()}
+    <p class="stage-name">${stage}</p>
+    <div class="card pop">${cardInner}</div>
+    <span class="rule" id="rule">${it.rule}</span>
+    <div class="opts" id="opts">
+      <p class="ask">맞는 말을 고르세요.</p>
+      ${shuffle(it.opts).map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}
+    </div>
+    <button class="btn hidden" id="next">다음</button>`;
+  document.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b, it));
+  document.getElementById('next').onclick = () => { pos++; show(); };
+}
+
+function answer(btn, it){
+  if (locked) return; locked = true;
+  const ok = btn.dataset.v === full(it);
+  results[queue[pos]] = ok;
+  document.querySelectorAll('.opt').forEach(b=>{
+    if (b.dataset.v === full(it)) { b.classList.add('right'); b.insertAdjacentHTML('beforeend','<span class="mark">✓</span>'); }
+    else if (b === btn) b.classList.add('wrong');
+    else b.classList.add('dim');
+    b.disabled = true;
+  });
+  // 카드에 정답 형태를 보여 주고 어미를 빨간색으로
+  if (it.type==='word'){
+    const w = document.getElementById('word');
+    w.innerHTML = `<span class="stem">${esc(it.ans[0])}</span><span class="end hit">${esc(it.ans[1])}</span>`;
+    w.classList.add('pop');
+  } else {
+    const b = document.getElementById('blank');
+    b.classList.add('filled','pop');
+    b.innerHTML = `${esc(it.ans[0])}<span class="end">${esc(it.ans[1])}</span>`;
+  }
+  document.getElementById('rule').classList.add('show');
+  if (ok) setTimeout(()=>{ pos++; show(); }, 1300);
+  else document.getElementById('next').classList.remove('hidden');
+}
+
+function finish(){
+  const total = queue.length;
+  const wrong = queue.filter(i=>!results[i]);
+  const got = total - wrong.length;
+  app.innerHTML = `
+    ${trackHtml()}
+    <p class="score">${got}<small>/ ${total}</small></p>
+    <p class="score-sub">${wrong.length ? '틀린 문제를 다시 보세요.' : '다 맞았어요!'}</p>
+    ${wrong.length ? `<ul class="review">${wrong.map(i=>{
+        const it = ITEMS[i];
+        const base = it.type==='word' ? it.base.join('') : it.hint;
+        return `<li><span class="base">${esc(base)}</span><span>${esc(it.ans[0])}<span class="end">${esc(it.ans[1])}</span></span></li>`;
+      }).join('')}</ul>` : ''}
+    <div style="margin-top:auto">
+      ${wrong.length ? '<button class="btn" id="retry">틀린 문제 다시 하기</button>' : ''}
+      <button class="btn ${wrong.length?'ghost':''}" id="again">처음부터</button>
+    </div>`;
+  if (wrong.length) document.getElementById('retry').onclick = () => start(wrong);
+  document.getElementById('again').onclick = intro;
+}
+
+intro();
+</script>
+</body>
+</html>
